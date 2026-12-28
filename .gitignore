@@ -8,6 +8,21 @@
 # Saved plans can contain secrets
 *.tfplan
 tfplan
+*.plan
+plan.out
+plan.txt
+*-plan.txt
+
+# Secrets. terraform.tfvars IS committed, so never put a secret in it: use a
+# TF_VAR_ environment variable locally and a GitHub secret in CI.
+.env
+.env.*
+!.env.example
+*.auto.tfvars
+*.auto.tfvars.json
+secrets.tfvars
+*.pem
+*.key
 
 # Crash logs and local overrides
 crash.log

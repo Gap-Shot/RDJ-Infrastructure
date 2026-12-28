@@ -1,8 +1,8 @@
 env = "prod"
 
-# A subdomain of a spare domain, until RDJ's own .com is bought. gapshot.com
-# itself stays at GoDaddy, which redirects it to Twitch; GoDaddy only needs NS
-# records for "rdj" pointing at this zone. dev uses dev.<this domain>.
+# A subdomain of a spare domain, until RDJ's own .com is bought. The parent
+# domain is hosted elsewhere and only has NS records for "rdj" pointing at
+# this zone. dev uses dev.<this domain>.
 domain_name = "rdj.gapshot.com"
 
 # dev.rdj.gapshot.com has its own zone, managed by envs/dev. These are that

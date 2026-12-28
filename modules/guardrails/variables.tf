@@ -6,6 +6,7 @@ variable "env" {
 variable "alert_email" {
   description = "Where alerts, budget warnings and cost anomalies are emailed."
   type        = string
+  sensitive   = true # plans print "(sensitive value)", so CI logs stay clean
 
   validation {
     condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))

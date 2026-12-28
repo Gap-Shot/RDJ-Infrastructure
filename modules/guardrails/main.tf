@@ -64,9 +64,9 @@ resource "aws_budgets_budget" "monthly" {
 }
 
 # AWS created this monitor and the subscription below by itself, and an
-# account can only have one AWS-services monitor, so envs/prod imports both
-# (envs/prod/imports.tf) rather than creating new ones. The names are AWS's,
-# kept so the import matches.
+# account can only have one AWS-services monitor, so envs/prod imported both
+# rather than creating new ones. The names are AWS's, kept to match. In a new
+# account, import them the same way before the first apply.
 resource "aws_ce_anomaly_monitor" "services" {
   count = var.create_account_resources ? 1 : 0
 
