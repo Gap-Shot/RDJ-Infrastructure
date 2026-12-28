@@ -14,3 +14,11 @@ module "guardrails" {
   alert_email              = var.alert_email
   create_account_resources = var.create_account_resources
 }
+
+# Step 4: the domain's DNS zone, and SES set up to send email from it.
+module "domain" {
+  source = "../../modules/domain"
+
+  domain_name          = var.domain_name
+  delegated_subdomains = var.delegated_subdomains
+}

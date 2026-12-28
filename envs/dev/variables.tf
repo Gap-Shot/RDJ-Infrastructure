@@ -29,3 +29,10 @@ variable "create_account_resources" {
   description = "Whether this environment owns the account-wide budget and Cost Anomaly Detection. True in prod only."
   type        = bool
 }
+
+# This one has a default because most environments delegate nothing.
+variable "delegated_subdomains" {
+  description = "Subdomains of domain_name with their own hosted zone: label => nameservers."
+  type        = map(list(string))
+  default     = {}
+}
