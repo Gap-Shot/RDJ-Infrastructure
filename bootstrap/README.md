@@ -19,7 +19,9 @@ terraform plan      # done when this says "No changes"
 
 The bucket is `rdj-tfstate-<account_id>-us-east-1-an`; `terraform output`
 prints it. Each environment's backend uses it with key
-`<env>/terraform.tfstate` and `use_lockfile = true`.
+`<env>/terraform.tfstate` and `use_lockfile = true`. The name contains the
+account id, so it goes in `envs/backend.hcl`, which git ignores (see the
+[root README](../README.md)).
 
 ## What it creates
 

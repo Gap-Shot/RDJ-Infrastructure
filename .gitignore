@@ -24,6 +24,9 @@ secrets.tfvars
 *.pem
 *.key
 
+# The state bucket's name, which contains the AWS account id (see README.md)
+backend.hcl
+
 # Crash logs and local overrides
 crash.log
 crash.*.log

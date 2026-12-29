@@ -1,4 +1,4 @@
-# envs/dev and envs/prod put this name in their backend "s3" block.
+# This name goes in envs/backend.hcl, which git ignores (see the root README).
 output "state_bucket_name" {
   description = "Name of the Terraform state bucket."
   value       = aws_s3_bucket.state.bucket
