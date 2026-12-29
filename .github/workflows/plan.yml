@@ -1,0 +1,90 @@
+# Runs on every pull request: checks the code, then shows what merging it
+# would change in dev and prod. It never changes anything.
+name: Plan
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the older run.
+concurrency:
+  group: plan-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  # Needs no AWS access, so it also runs for pull requests from forks.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to a commit: a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Check formatting
+        run: terraform fmt -check -diff -recursive
+
+      - name: Validate
+        run: |
+          for dir in bootstrap envs/dev envs/prod; do
+            echo "== $dir"
+            terraform -chdir="$dir" init -backend=false -lockfile=readonly
+            terraform -chdir="$dir" validate
+          done
+
+  plan:
+    needs: check
+    # Skipped for forks: GitHub gives them no secrets and no AWS token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for the token AWS checks
+    strategy:
+      fail-fast: false # show both plans even if one fails
+      matrix:
+        env: [dev, prod]
+    env:
+      TF_VAR_alert_email: ${{ secrets.TF_VAR_ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      # AWS_ACCOUNT_ID isn't sensitive on its own, but as a secret GitHub
+      # hides it everywhere in these public logs.
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/rdj-github-plan
+          role-session-name: plan-${{ matrix.env }}-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Connect to state
+        working-directory: envs/${{ matrix.env }}
+        run: terraform init -lockfile=readonly -backend-config="bucket=rdj-tfstate-${{ secrets.AWS_ACCOUNT_ID }}-us-east-1-an"
+
+      # -lock=false because the plan role can't write the lock file.
+      - name: Plan
+        working-directory: envs/${{ matrix.env }}
+        run: terraform plan -lock=false

@@ -1,6 +1,5 @@
-# Credentials come from the environment: run with AWS_PROFILE=rdj locally.
-# There's no profile here so the same code also works in CI, where GitHub
-# Actions supplies credentials through OIDC.
+# Credentials come from the environment: set AWS_PROFILE before you run this.
+# GitHub Actions only checks this folder's syntax; it never applies it.
 provider "aws" {
   region = var.aws_region
 
@@ -8,7 +7,7 @@ provider "aws" {
   default_tags {
     tags = {
       project    = "rdj"
-      env        = "shared" # the state bucket serves dev and prod
+      env        = "shared" # everything in here serves dev and prod
       managed_by = "terraform"
     }
   }
