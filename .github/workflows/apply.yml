@@ -1,0 +1,73 @@
+# Runs when a change to the environments lands on main: applies dev, then
+# waits for approval and applies prod. bootstrap/ is never applied from here.
+name: Apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - envs/**
+      - modules/**
+      - .github/workflows/apply.yml
+  workflow_dispatch: # a "Run workflow" button, to retry by hand
+
+permissions:
+  contents: read
+
+# One run at a time, and never cancel one partway through an apply.
+concurrency:
+  group: apply
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_alert_email: ${{ secrets.TF_VAR_ALERT_EMAIL }}
+
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for the token AWS checks
+    env:
+      TF_ENV: dev
+    # &apply-steps names this list so the prod job can reuse it.
+    steps: &apply-steps
+      # Actions are pinned to a commit: a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/rdj-github-apply-${{ env.TF_ENV }}
+          role-session-name: apply-${{ env.TF_ENV }}-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Connect to state
+        run: terraform -chdir="envs/$TF_ENV" init -lockfile=readonly -backend-config="bucket=rdj-tfstate-${{ secrets.AWS_ACCOUNT_ID }}-us-east-1-an"
+
+      - name: Apply
+        run: terraform -chdir="envs/$TF_ENV" apply -auto-approve -lock-timeout=5m
+
+  prod:
+    needs: dev # only starts if dev applied cleanly
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: prod # waits here for approval (set in the repo's settings)
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_ENV: prod
+    steps: *apply-steps
