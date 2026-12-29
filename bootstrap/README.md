@@ -7,8 +7,8 @@ Creates the S3 bucket that stores Terraform state for `envs/dev` and
 ## Run it
 
 ```bash
-aws sso login --profile rdj
-export AWS_PROFILE=rdj
+aws sso login --profile <your-profile>
+export AWS_PROFILE=<your-profile>
 
 cd bootstrap
 terraform init

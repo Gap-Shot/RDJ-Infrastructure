@@ -31,8 +31,7 @@ resource "aws_s3_bucket_versioning" "state" {
   }
 }
 
-# Encrypt at rest with S3-managed keys (SSE-S3): free, unlike a
-# customer-managed KMS key ($1 a month each).
+# Encrypt at rest with S3-managed keys (SSE-S3)
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
 
@@ -42,7 +41,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
     }
 
     # Refuse uploads that bring their own key (SSE-C). New buckets block it by
-    # default now; saying so here makes it visible in the code.
+    # default now
     blocked_encryption_types = ["SSE-C"]
   }
 }
